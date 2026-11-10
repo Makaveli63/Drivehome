@@ -1,0 +1,35 @@
+name: DeskScape (Windows)
+
+on:
+  push:
+    paths:
+      - 'deskscape/**'
+      - '.github/workflows/deskscape.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Compiler DeskScape.exe
+        run: >
+          dotnet publish deskscape/DeskScape.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o publish
+
+      - name: Publier l'exécutable
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeskScape-Windows
+          path: publish/DeskScape.exe
