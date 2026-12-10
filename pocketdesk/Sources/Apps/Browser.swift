@@ -23,6 +23,22 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
         config.mediaTypesRequiringUserActionForPlayback = []
         config.defaultWebpagePreferences.preferredContentMode = .desktop
         config.websiteDataStore = .default()
+        // Les sites (Instagram...) se croient sur un ordinateur : pas d'écran tactile, plateforme Mac.
+        let disguise = """
+        try {
+          Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: function() { return 0; } });
+          Object.defineProperty(Navigator.prototype, 'platform', { get: function() { return 'MacIntel'; } });
+          delete window.ontouchstart; delete Document.prototype.ontouchstart; delete HTMLElement.prototype.ontouchstart;
+          window.TouchEvent = undefined;
+          var mm = window.matchMedia.bind(window);
+          window.matchMedia = function(q) {
+            if (/pointer:\\s*coarse|hover:\\s*none/.test(q)) return mm('(max-width: 0px) and (min-width: 1px)');
+            if (/pointer:\\s*fine|hover:\\s*hover/.test(q)) return mm('all');
+            return mm(q);
+          };
+        } catch (e) {}
+        """
+        config.userContentController.addUserScript(WKUserScript(source: disguise, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1000, height: 700), configuration: config)
         webView.customUserAgent = Self.desktopUserAgent
         webView.allowsBackForwardNavigationGestures = false
