@@ -52,3 +52,36 @@ jobs:
         with:
           name: build-log
           path: pocketdesk/build.log
+
+  preview:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+      - name: Compiler pour le simulateur
+        working-directory: pocketdesk
+        run: |
+          xcodegen generate
+          xcodebuild -project PocketDesk.xcodeproj -target PocketDesk -sdk iphonesimulator -configuration Debug \
+            SYMROOT="$PWD/simbuild" CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || (grep error: sim.log; exit 1)
+      - name: Captures d'écran dans le simulateur
+        working-directory: pocketdesk
+        run: |
+          DEV=$(xcrun simctl list devices available -j | jq -r '.devices[][] | select(.name|test("^iPhone 1[5-7]( Pro)?$")) | .udid' | head -1)
+          echo "Simulateur : $DEV"
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" simbuild/Debug-iphonesimulator/PocketDesk.app
+          mkdir -p shots
+          xcrun simctl launch "$DEV" app.pocketdesk.bureau --demo
+          sleep 25
+          xcrun simctl io "$DEV" screenshot shots/1-bureau.png
+          xcrun simctl terminate "$DEV" app.pocketdesk.bureau
+          xcrun simctl launch "$DEV" app.pocketdesk.bureau --demo --launcher
+          sleep 12
+          xcrun simctl io "$DEV" screenshot shots/2-lanceur.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: pocketdesk/shots

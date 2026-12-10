@@ -6,6 +6,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         HardwareMouse.shared.start()
+        if ProcessInfo.processInfo.arguments.contains("--demo") { DemoScript.run() }
         return true
     }
 
@@ -61,5 +62,23 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidDisconnect(_ scene: UIScene) {
         DesktopModel.shared.screenDisconnected()
         window = nil
+    }
+}
+
+/// Scénario de démonstration (captures d'écran automatiques).
+enum DemoScript {
+    static func run() {
+        let m = DesktopModel.shared
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            let web = m.open(.browser, url: "https://www.youtube.com", title: "YouTube")
+            m.setFrame(web, CGRect(x: 40, y: 50, width: 760, height: 520))
+            let notes = m.open(.notes)
+            m.setFrame(notes, CGRect(x: 640, y: 130, width: 560, height: 380))
+            m.open(.calculator)
+            m.setCursor(CGPoint(x: 900, y: 300))
+        }
+        if ProcessInfo.processInfo.arguments.contains("--launcher") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { m.toggleLauncher() }
+        }
     }
 }
