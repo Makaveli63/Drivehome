@@ -445,6 +445,12 @@ final class DesktopModel: ObservableObject {
 
     func unregister(_ key: String) { targets.removeValue(forKey: key) }
 
+    /// Centre d'une zone cliquable dont la clé se termine par `suffix` (tests automatiques).
+    func targetCenter(_ suffix: String) -> CGPoint? {
+        guard let t = targets.first(where: { $0.key.hasSuffix(suffix) })?.value else { return nil }
+        return CGPoint(x: t.frame.midX, y: t.frame.midY)
+    }
+
     private func effectiveLayer(_ t: HitTarget) -> Int? {
         guard let wid = t.windowID else { return t.layer }
         guard let i = windows.firstIndex(where: { $0.id == wid }), !windows[i].minimized else { return nil }

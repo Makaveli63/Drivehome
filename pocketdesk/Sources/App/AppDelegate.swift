@@ -69,6 +69,7 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
 enum DemoScript {
     static func run() {
         let m = DesktopModel.shared
+        if ProcessInfo.processInfo.arguments.contains("--clicktest") { clickTest(); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             let web = m.open(.browser, url: "https://www.youtube.com", title: "YouTube")
             m.setFrame(web, CGRect(x: 40, y: 50, width: 760, height: 520))
@@ -79,6 +80,31 @@ enum DemoScript {
         }
         if ProcessInfo.processInfo.arguments.contains("--launcher") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { m.toggleLauncher() }
+        }
+    }
+
+    /// Simule le curseur : clics sur le dock, sur les touches de la calculatrice, puis glisser une fenêtre.
+    static func clickTest() {
+        let m = DesktopModel.shared
+        var steps: [() -> Void] = []
+        func clickOn(_ key: String) {
+            steps.append {
+                guard let p = m.targetCenter(key) else { print("TEST introuvable: \(key)"); return }
+                m.setCursor(p); m.click()
+            }
+        }
+        clickOn("|dock-web-instagram")
+        clickOn("|dock-calculator")
+        for k in ["calc-7", "calc-+", "calc-8", "calc-="] { clickOn("|" + k) }
+        steps.append {
+            guard let w = m.windows.first(where: { $0.app == .calculator }) else { return }
+            m.setCursor(CGPoint(x: w.frame.midX, y: w.frame.minY + 15))
+            m.mouseDown()
+        }
+        for i in 1...10 { steps.append { m.moveCursor(dx: -40, dy: i % 2 == 0 ? 10 : 8) } }
+        steps.append { m.mouseUp() }
+        for (i, step) in steps.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6 + Double(i) * 0.6, execute: step)
         }
     }
 }
