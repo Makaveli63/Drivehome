@@ -1,0 +1,53 @@
+name: PocketDesk (iPhone)
+
+on:
+  push:
+    paths:
+      - 'pocketdesk/**'
+      - '.github/workflows/pocketdesk.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Générer le projet Xcode
+        working-directory: pocketdesk
+        run: xcodegen generate
+
+      - name: Compiler l'appli (non signée)
+        working-directory: pocketdesk
+        run: |
+          set -o pipefail
+          xcodebuild -project PocketDesk.xcodeproj -target PocketDesk \
+            -sdk iphoneos -configuration Release \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|BUILD" || true
+          test -d build/Release-iphoneos/PocketDesk.app
+
+      - name: Créer le fichier .ipa
+        working-directory: pocketdesk
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/PocketDesk.app Payload/
+          zip -qry PocketDesk.ipa Payload
+
+      - name: Publier l'ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: PocketDesk-iPhone
+          path: pocketdesk/PocketDesk.ipa
+
+      - name: Journal de compilation (si échec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: pocketdesk/build.log
