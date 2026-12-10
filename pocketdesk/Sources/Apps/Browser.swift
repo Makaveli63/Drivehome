@@ -68,7 +68,9 @@ final class BrowserController: NSObject, ObservableObject, WKNavigationDelegate,
 
     func back() { webView.goBack() }
     func forward() { webView.goForward() }
-    func reload() { isLoading ? webView.stopLoading() : webView.reload() }
+    func reload() {
+        if isLoading { webView.stopLoading() } else { webView.reload() }
+    }
 
     // MARK: Curseur → page
 
